@@ -1,0 +1,51 @@
+# systemd unit for the Lye Calc MCP server on the zhukovskyi.space VPS.
+# Install: sudo cp lye-calc-mcp.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now lye-calc-mcp
+# Put the token from the OpenAI portal into /etc/lye-calc-mcp.env:  OPENAI_APPS_CHALLENGE=<token>
+[Unit]
+Description=Lye Calc MCP server
+After=network.target
+
+[Service]
+# A throwaway user with no groups: never run this as a login user with sudo or docker rights.
+# /opt/lye-calc-mcp must be readable by everyone (chmod -R a+rX).
+DynamicUser=yes
+WorkingDirectory=/opt/lye-calc-mcp
+Environment=HOST=127.0.0.1
+Environment=PORT=8811
+Environment=PUBLIC_HOST=mcp.zhukovskyi.space
+Environment=MCP_PATH=/lye-calc/mcp
+EnvironmentFile=-/etc/lye-calc-mcp.env
+ExecStart=/opt/lye-calc-mcp/.venv/bin/python server.py
+Restart=always
+RestartSec=3
+# Pure arithmetic: no writes, no extra privileges, no network beyond the local proxy.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
