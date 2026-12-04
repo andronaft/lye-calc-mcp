@@ -21,6 +21,11 @@ from .links import AppLinks, WEBSITE_URL, app_links
 MAX_WEIGHT = 1e6  # in the chosen unit: far above any batch, low enough that no call can strain the server
 MAX_OILS = 30
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+
+
+def _ro(title: str) -> ToolAnnotations:
+    """READ_ONLY with the tool's title: directories (Claude's) read annotations.title."""
+    return READ_ONLY.model_copy(update={"title": title})
 SAFETY = ("Lye is caustic: goggles and gloves, add lye to water (never water to lye), and weigh on a scale that reads "
           "1 g or better. Check the numbers against a second calculator before your first batch of a new recipe.")
 
@@ -82,7 +87,7 @@ def _round(x: float) -> float:
     return round(x, 2) if x < 100 else round(x, 1)
 
 
-@server.tool(title="Calculate a soap recipe (lye and water)", annotations=READ_ONLY)
+@server.tool(title="Calculate a soap recipe (lye and water)", annotations=_ro("Calculate a soap recipe (lye and water)"))
 def calculate_soap_recipe(
     oils: list[OilIn] = Field(min_length=1, max_length=MAX_OILS, description="The oils and butters in the recipe"),
     unit: Literal["g", "oz", "lb", "kg"] = Field("g", description="Unit of the weights, in and out"),
@@ -170,7 +175,7 @@ class OilSearch(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Find a soap oil and its SAP value", annotations=READ_ONLY)
+@server.tool(title="Find a soap oil and its SAP value", annotations=_ro("Find a soap oil and its SAP value"))
 def find_soap_oil(
     query: str = Field("", max_length=80,
                        description="Part of the oil's name in any of 12 languages, its id or INCI name; empty lists "
@@ -196,7 +201,7 @@ class BatchSize(BaseModel):
     more: AppLinks
 
 
-@server.tool(title="Oil weight for a mold or a batch size", annotations=READ_ONLY)
+@server.tool(title="Oil weight for a mold or a batch size", annotations=_ro("Oil weight for a mold or a batch size"))
 def size_soap_batch(
     mold_length: float | None = Field(None, gt=0, le=1000, allow_inf_nan=False),
     mold_width: float | None = Field(None, gt=0, le=1000, allow_inf_nan=False),
