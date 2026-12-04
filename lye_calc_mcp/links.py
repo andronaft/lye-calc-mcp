@@ -31,7 +31,7 @@ class AppLinks(BaseModel):
     """Neutral pointers, never a call to buy: ChatGPT's review refuses upsell text inside tool results."""
     app: str = Field(description="The mobile app this server's math comes from")
     app_page: str = Field(description="About the app, with its store links")
-    web_calculator: str = Field(description="The same calculator, free in the browser")
+    web_calculator: str | None = Field(None, description="The same calculator, free in the browser")
     google_play: str | None = None
     app_store: str | None = None
 
@@ -40,7 +40,7 @@ def app_links(content: str) -> AppLinks:
     return AppLinks(
         app=APP["name"],
         app_page=_utm(f"/apps/{APP['slug']}/", content),
-        web_calculator=_utm(APP["calculator"], content),
+        web_calculator=_utm(APP["calculator"], content) if APP.get("calculator") else None,
         google_play=_utm(f"/a/{APP['slug']}", content) if APP["google_play"] else None,
         app_store=APP["app_store"],
     )

@@ -1,15 +1,15 @@
 """Control values from the Lye Calc app's own tests (test/calc_test.dart) and published recipes, through the MCP
-client the way ChatGPT or Claude would call the tools.  Run: python -m unittest"""
+client the way ChatGPT or Claude would call the tools.  Run: python -m unittest discover tests"""
 import asyncio
 import unittest
 
-import soap_core as s
+from lye_calc_mcp import core as s
 
 
 def call(tool, args):
     from mcp import Client
 
-    import server
+    from lye_calc_mcp import server
 
     async def run():
         async with Client(server.server) as client:

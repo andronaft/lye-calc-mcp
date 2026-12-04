@@ -63,10 +63,10 @@ goggles, gloves, lye into water, and a scale that reads 1 g.
 pip install -r requirements.txt
 python server.py                  # http://127.0.0.1:8000/mcp
 python server.py --stdio
-python -m unittest                # 12 tests
+python -m unittest discover tests   # 12 tests
 ```
 
-Deploy on a VPS behind nginx: `deploy/install.sh`, `deploy/lye-calc-mcp.service`, `deploy/nginx-locations.conf`.
+Hosted with the other Dre Dev MCP servers in one process; `build_app()` is mounted at `/lye-calc`.
 
 ## Licence
 

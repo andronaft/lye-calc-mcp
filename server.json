@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "space.zhukovskyi/lye-calc",
+  "name": "io.github.andronaft/lye-calc-mcp",
   "title": "Lye Calc: soap lye calculator",
   "description": "Soap lye math: NaOH/KOH and water for your oils, soap qualities, mold and batch sizing.",
   "version": "0.1.0",
