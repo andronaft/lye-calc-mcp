@@ -75,6 +75,17 @@ class Tools(unittest.TestCase):
                                      total_oils_g=32 * s.GRAMS_PER["oz"])).naoh_g
         self.assertAlmostEqual(r["naoh"], grams / s.GRAMS_PER["oz"], places=2)
 
+    def test_kilograms_and_pounds_keep_the_lye_exact(self):
+        # 350 g of olive oil at 5 % superfat needs 45.04 g of NaOH: "0.05 kg" would be lye heavy (superfat −5.5 %).
+        for unit in ("kg", "lb"):
+            for oils in (0.1, 0.25, 0.35, 0.5, 1, 2):
+                ok, r = call("calculate_soap_recipe", {"oils": [{"oil": "olive", "amount": oils}], "unit": unit})
+                self.assertTrue(ok, r)
+                self.assertAlmostEqual(r["naoh"] / (oils * 0.95 * s.OILS["olive"].sap_naoh), 1, delta=0.005)
+                self.assertAlmostEqual(r["water"] / r["naoh"], 67 / 33, delta=0.02)
+        ok, r = call("size_soap_batch", {"mold_length": 3, "mold_width": 3, "fill_height": 2, "unit": "kg"})
+        self.assertAlmostEqual(r["oil_weight"], 3 * 3 * 2 * 0.4 * 0.028349523125, places=4)
+
     def test_percent_not_100_blocks(self):
         ok, r = call("calculate_soap_recipe", {
             "oils": [{"oil": "olive", "amount": 70}, {"oil": "coconut76", "amount": 20}], "oils_in_percent": True})

@@ -83,8 +83,12 @@ class SoapResult(BaseModel):
     more: AppLinks
 
 
-def _round(x: float) -> float:
-    return round(x, 2) if x < 100 else round(x, 1)
+# Decimals per unit, 0.1 g or finer (the app's WeightUnit.digits): 45 g of NaOH given as "0.05 kg" is 11 % too much.
+DIGITS = {"kg": 4, "lb": 4}
+
+
+def _round(x: float, unit: str) -> float:
+    return round(x, DIGITS.get(unit, 2 if x < 100 else 1))
 
 
 @server.tool(title="Calculate a soap recipe (lye and water)", annotations=_ro("Calculate a soap recipe (lye and water)"))
@@ -129,7 +133,7 @@ def calculate_soap_recipe(
         warnings.append("Not found: " + ", ".join(r.unknown))
 
     def out(x: float) -> float:
-        return 0.0 if blocked else _round(x / g)
+        return 0.0 if blocked else _round(x / g, unit)
 
     qualities = {
         k: {"value": round(v, 1), "low": s.QUALITY_RANGES[k][0], "high": s.QUALITY_RANGES[k][1],
@@ -138,12 +142,12 @@ def calculate_soap_recipe(
     }
     return SoapResult(
         unit=unit,
-        oils_total=_round(r.oils_g / g),
-        naoh=out(r.naoh_g), koh=out(r.koh_g), water=out(r.water_g), fragrance=_round(r.fragrance_g / g),
+        oils_total=_round(r.oils_g / g, unit),
+        naoh=out(r.naoh_g), koh=out(r.koh_g), water=out(r.water_g), fragrance=_round(r.fragrance_g / g, unit),
         batch_total=out(r.batch_g),
         lye_concentration_percent=0.0 if blocked else round(r.concentration, 1),
         water_to_lye_ratio=0.0 if blocked else round(r.ratio, 2),
-        oils=[OilLineOut(oil=l.oil.id, name=l.oil.name, weight=_round(l.grams / g),
+        oils=[OilLineOut(oil=l.oil.id, name=l.oil.name, weight=_round(l.grams / g, unit),
                          percent=round(l.grams / r.oils_g * 100, 1) if r.oils_g else 0,
                          sap_naoh=round(l.oil.sap_naoh, 4), sap_koh=l.oil.sap_koh) for l in r.lines],
         soap_qualities=qualities,
@@ -246,9 +250,9 @@ def size_soap_batch(
             if oil is None:
                 raise ToolError(f"Unknown oil: {ref}. Look it up with find_soap_oil.")
             w = grams * p / 100
-            lines.append(OilLineOut(oil=oil.id, name=oil.name, weight=_round(w / g), percent=p,
+            lines.append(OilLineOut(oil=oil.id, name=oil.name, weight=_round(w / g, unit), percent=p,
                                     sap_naoh=round(oil.sap_naoh, 4), sap_koh=oil.sap_koh))
-    return BatchSize(oil_weight=_round(grams / g), unit=unit, how=how, oils=lines, more=app_links("size_batch"))
+    return BatchSize(oil_weight=_round(grams / g, unit), unit=unit, how=how, oils=lines, more=app_links("size_batch"))
 
 
 # Plain-text routes next to /mcp: the OpenAI domain check and a health check for the proxy and uptime monitors.
