@@ -86,6 +86,19 @@ class Tools(unittest.TestCase):
         ok, r = call("size_soap_batch", {"mold_length": 3, "mold_width": 3, "fill_height": 2, "unit": "kg"})
         self.assertAlmostEqual(r["oil_weight"], 3 * 3 * 2 * 0.4 * 0.028349523125, places=4)
 
+    def test_lookup_folds_the_table_once(self):
+        # 30 oils by name in one call must not fold the whole table again for each of them.
+        calls = []
+        fold = s.fold
+        s.fold = lambda text: calls.append(text) or fold(text)
+        try:
+            ok, r = call("size_soap_batch", {"target_batch_weight": 1000,
+                                             "oils_percent": [{"oil": "Olive oil", "amount": 100 / 30}] * 30})
+        finally:
+            s.fold = fold
+        self.assertTrue(ok, r)
+        self.assertLess(len(calls), 200)
+
     def test_percent_not_100_blocks(self):
         ok, r = call("calculate_soap_recipe", {
             "oils": [{"oil": "olive", "amount": 70}, {"oil": "coconut76", "amount": 20}], "oils_in_percent": True})
