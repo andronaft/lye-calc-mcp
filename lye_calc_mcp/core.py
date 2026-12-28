@@ -84,13 +84,18 @@ def fold(s: str) -> str:
     return "".join(ch for ch in s if not unicodedata.combining(ch) and ch not in "'’`´").strip()
 
 
+# Every searchable text of every oil, folded once: folding 78 oils × 12 names per lookup is slow.
+_FOLDED_NAMES = {o.id: frozenset(fold(n) for n in o.names.values()) for o in OILS.values()}
+_FOLDED = {o.id: (fold(o.id), fold(o.inci), *_FOLDED_NAMES[o.id]) for o in OILS.values()}
+
+
 def find_oils(query: str, limit: int = 10) -> list[Oil]:
     """Oils whose name in any of the 12 languages, id or INCI contains the query; common oils first."""
     q = fold(query)
     hits = [o for o in OILS.values()
-            if not q or q in fold(o.id) or q in fold(o.inci) or any(q in fold(n) for n in o.names.values())]
+            if not q or any(q in text for text in _FOLDED[o.id])]
     # An exact name match first, then the common oils, then A–Z.
-    hits.sort(key=lambda o: (not any(fold(n) == q for n in o.names.values()) and fold(o.id) != q,
+    hits.sort(key=lambda o: (q not in _FOLDED_NAMES[o.id] and _FOLDED[o.id][0] != q,
                              not o.common, o.name.lower()))
     return hits[:limit]
 
@@ -101,7 +106,7 @@ def resolve(ref: str) -> Oil | None:
         return OILS[ref]
     hits = find_oils(ref, limit=len(OILS))
     q = fold(ref)
-    exact = [o for o in hits if any(fold(n) == q for n in o.names.values())]
+    exact = [o for o in hits if q in _FOLDED_NAMES[o.id]]
     if len(exact) == 1:
         return exact[0]
     return hits[0] if len(hits) == 1 else None
